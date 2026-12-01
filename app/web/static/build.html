@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it's built · Manoj's Voice Agents</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%238b7bff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/build.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="mark"></span>Manoj's Voice Agents</a>
+  <button class="menu-toggle" aria-label="Menu">☰</button>
+  <nav class="nav">
+    <a href="/">Welcome</a>
+    <a href="/app">Live demo</a>
+    <a href="/build">How it's built</a>
+    <a href="/shortcut">Shortcut</a>
+    <a id="emailLink" href="#">Email me</a>
+    <span id="userSlot" class="user"></span>
+  </nav>
+</header>
+
+<main class="doc">
+  <header class="doc-hero">
+    <span class="kicker">Build notes</span>
+    <h1>How it's built</h1>
+    <p>A voice agent that operates EspoCRM through a real browser, built around one rule: <b>the model decides what
+      to do, plain code decides how to do it, and checks that it actually happened.</b></p>
+  </header>
+
+  <section class="video" id="videoSection">
+    <div class="video-frame" id="videoFrame">
+      <div class="video-empty"><span>▶</span><b>Walkthrough video</b><p>A short video of me explaining the build will go here.</p></div>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="Contents">
+    <a href="#arch">Architecture</a><a href="#why">Key decisions</a><a href="#interrupt">Interruptions</a>
+    <a href="#verify">Verification</a><a href="#safety">Security &amp; cost</a><a href="#fallback">Fallbacks</a>
+    <a href="#stack">Tech stack</a><a href="#bugs">Bugs fixed</a><a href="#tests">Testing</a>
+  </nav>
+
+  <section id="arch">
+    <h2>Architecture</h2>
+    <div class="pipeline">
+      <div class="pnode"><b>Browser</b><small>mic · orb · sample CRM · task flow</small></div>
+      <div class="parrow">WebRTC audio + data channel</div>
+      <div class="pnode"><b>LiveKit Agents</b><small>VAD · STT · turn-taking · interruptions · TTS</small></div>
+      <div class="parrow">transcript</div>
+      <div class="pnode accent"><b>LLM</b><small>chooses a typed tool, nothing else</small></div>
+      <div class="parrow">tool call</div>
+      <div class="pnode"><b>Typed tools</b><small>CRMToolkit · TourToolkit · validation</small></div>
+      <div class="parrow">allowed?</div>
+      <div class="pnode"><b>Workflow state machine</b><small>draft · status · corrections · save lock</small></div>
+      <div class="parrow">deterministic steps</div>
+      <div class="pnode"><b>Playwright → EspoCRM</b><small>navigate · fill · DOM check · Save</small></div>
+      <div class="parrow">record id</div>
+      <div class="pnode ok"><b>Independent verification</b><small>record page · REST read-back · search</small></div>
+      <div class="parrow">facts</div>
+      <div class="pnode"><b>Code-written reply</b><small>“Done. I verified that…” → TTS</small></div>
+    </div>
+    <p>The same <code>CRMAgent</code> class and tools run in three modes: realtime voice (LiveKit), browser-voice
+      fallback (Web Speech API plus HTTP and Server-Sent Events), and a text mode for debugging. There's no second code path that could drift.</p>
+  </section>
+
+  <section id="why">
+    <h2>Key decisions</h2>
+    <div class="grid">
+      <article><h3>State lives outside the LLM</h3><p>A Pydantic state machine holds the draft contact, its status and every correction. The model can forget; the app can't. Whether the draft is complete is decided by code, not the model.</p></article>
+      <article><h3>Business-level tools only</h3><p>The model can call <code>set_contact_details</code> or <code>show_screen</code>, never "click at x,y". Every argument is validated before anything happens.</p></article>
+      <article><h3>Confirm before writing</h3><p>The agent reads the details back and waits for a yes. That's where most mis-hearings get caught, and it gives you room to say "actually…".</p></article>
+      <article><h3>The commit runs in the background</h3><p>The browser work runs as its own task. The agent keeps listening while it works, and an interruption can't leave a half-finished save behind.</p></article>
+      <article><h3>Stable selectors</h3><p>EspoCRM's <code>data-name</code> field attributes come from its metadata, so they survive layout and language changes. No positional CSS paths. All selectors live in one file, with a script to re-check them.</p></article>
+      <article><h3>The tour is grounded in data</h3><p>The sample CRM (1,024 contacts) is generated from a fixed seed. Tour tools return facts from that dataset, so every number the agent says matches the screen.</p></article>
+    </div>
+  </section>
+
+  <section id="interrupt">
+    <h2>Interruptions and corrections</h2>
+    <ol class="timeline">
+      <li><b>Before execution:</b> a correction overwrites the field and bumps the draft version. Only the latest draft is ever sent to the browser.</li>
+      <li><b>While the form is being filled:</b> just before Save, a <em>synchronous</em> <code>lock_for_save()</code> compares the form with the latest draft. If they differ, it re-fills the changed fields; if they match, it moves to SAVING in the same call. Nothing can slip in between the check and the click.</li>
+      <li><b>Cancel:</b> before Save, the form is discarded and Save is never clicked. After Save, the agent says honestly that it's too late.</li>
+      <li><b>Talking over the agent:</b> LiveKit stops the speech as soon as you speak. The browser task keeps running safely in the background.</li>
+    </ol>
+  </section>
+
+  <section id="verify">
+    <h2>Verification</h2>
+    <p>After Save, three independent sources must agree with what you asked for:</p>
+    <div class="checks"><span>① The record page shows the right name and email</span><span>② A fresh REST read of the record by id matches</span><span>③ A search by email finds that same id</span></div>
+    <p><code>ContactResult.success</code> is computed from these checks; no code path can simply set it to true. EspoCRM's duplicate warning becomes its own outcome: nothing is saved until you confirm.</p>
+  </section>
+
+  <section id="safety">
+    <h2>Security and cost controls</h2>
+    <ul class="bullets">
+      <li>Sign in with <b>Google</b> (OAuth with PKCE) or a <b>6-digit email code</b> sent through Resend. Codes are stored hashed, single-use, expire after 10 minutes, and allow 5 attempts.</li>
+      <li>Signed, HttpOnly, SameSite session cookies; same-origin checks on every POST; a strict Content-Security-Policy.</li>
+      <li>API keys stay on the server. The browser only gets a 10-minute token for a single room.</li>
+      <li>Limits: <b>6-minute sessions</b>, one live session per person, a daily cap per user, and a server-wide concurrency cap.</li>
+      <li>If you go quiet, the agent checks in <b>once</b>, then ends the session after 20 seconds of silence.</li>
+      <li>Rate limits on sign-in, messages and requests. Message size caps. No shell, file or open-ended browser access for the model.</li>
+    </ul>
+  </section>
+
+  <section id="fallback">
+    <h2>Fallbacks</h2>
+    <ul class="bullets">
+      <li><b>No LiveKit?</b> The page switches to your browser's own speech recognition and voice. The text goes to the same server-side agent and tools, with live updates streamed back.</li>
+      <li><b>No speech recognition</b> (e.g. Firefox)? You can type; replies are still spoken.</li>
+      <li><b>EspoCRM down or slow?</b> Clear error categories, such as "couldn't reach EspoCRM" or "didn't confirm the save". The agent never claims a success it can't prove.</li>
+      <li><b>Browser crash?</b> The page is recreated and logged in again the next time it's needed.</li>
+    </ul>
+  </section>
+
+  <section id="stack">
+    <h2>Tech stack</h2>
+    <div class="stack">
+      <span>Python 3.12 · asyncio</span><span>LiveKit Agents 1.9</span><span>OpenAI STT / TTS</span><span>OpenAI or Claude LLM</span>
+      <span>Silero VAD</span><span>Playwright (Chromium)</span><span>Pydantic v2</span><span>aiohttp</span><span>pytest</span>
+      <span>Vanilla JS · Canvas · Web Audio</span><span>Web Speech API</span><span>Google OAuth · Resend</span><span>Docker</span>
+    </div>
+  </section>
+
+  <section id="bugs">
+    <h2>Bugs found and fixed</h2>
+    <ul class="bullets">
+      <li><b>"Login never completed"</b>: EspoCRM's <code>#navbar</code> has zero height, so Playwright rightly treats it as hidden. The fix uses a visible nav link as the signal that login worked.</li>
+      <li><b>The correction race</b>: an async "has it changed?" check followed by an awaited Save click left a gap. The check is now synchronous and moves to SAVING in the same call.</li>
+      <li><b>Duplicates on a shared demo</b>: EspoCRM's "might already exist" dialog would have ended in a timeout. It's now a distinct outcome that asks you first.</li>
+      <li><b>Locked out by your own session</b>: when the server was full, a page reload counted your old session against the cap. Your own session is now replaced first.</li>
+      <li><b>CLI overrides lost</b>: a monkey-patched settings function didn't reach modules that had already imported it. Overrides now go through the environment.</li>
+      <li><b>LiveKit API changes</b>: 1.9 moved turn-handling options. I read the installed source instead of relying on older examples.</li>
+      <li><b>Plugins on the wrong thread</b>: LiveKit plugins must be registered on the main thread, but the web server thread imported one on the first request. Only a real run showed it; plugins are now imported at startup.</li>
+      <li><b>An invisible overlay blocked every click</b>: <code>display: grid</code> overrode the <code>hidden</code> attribute. A Playwright click test caught it.</li>
+    </ul>
+  </section>
+
+  <section id="tests">
+    <h2>Testing</h2>
+    <p>Unit tests cover the state machine, validation, interruptions and verification. A scripted test LLM drives the real LiveKit
+      agent loop. Integration tests run real Chromium against the live EspoCRM demo, covering create, correct-mid-fill,
+      cancel-mid-fill, duplicates and an unreachable CRM. Web tests cover sign-in, CSRF, limits and a full fallback conversation over SSE.</p>
+  </section>
+
+  <footer class="doc-foot">
+    <a class="btn primary lg" href="/app">Try the live demo</a>
+    <a class="btn lg" id="emailLink2" href="#">Email me</a>
+  </footer>
+</main>
+<script src="/static/js/nav.js"></script>
+<script src="/static/js/build.js"></script>
+</body>
+</html>

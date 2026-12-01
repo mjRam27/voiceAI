@@ -1,0 +1,16 @@
+# Realtime voice (LiveKit Agents + model plugins). aiohttp and livekit-api come with it.
+livekit-agents[openai,anthropic,silero]==1.9.0
+
+# Browser automation
+playwright==1.65.2
+
+# Encrypting stored Gmail tokens
+cryptography==50.0.2
+
+# Typed models and config
+pydantic[email]==2.14.4
+python-dotenv==1.2.4
+
+# Tests
+pytest==9.2.0
+pytest-asyncio==1.5.0

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manoj's Voice Agents</title>
+  <meta name="description" content="A voice agent that tours a sample CRM and creates verified contacts in EspoCRM through a real browser.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%238b7bff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/welcome.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="mark"></span>Manoj's Voice Agents</a>
+  <button class="menu-toggle" aria-label="Menu">☰</button>
+  <nav class="nav">
+    <a href="/">Welcome</a>
+    <a href="/app">Live demo</a>
+    <a href="/build">How it's built</a>
+    <a href="/shortcut">Shortcut</a>
+    <a id="emailLink" href="#">Email me</a>
+    <span id="userSlot" class="user"></span>
+  </nav>
+</header>
+
+<main class="welcome">
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <!-- Intro -->
+  <section class="hero" id="hero">
+    <div class="hero-orb" aria-hidden="true">
+      <canvas id="heroOrb"></canvas>
+      <div class="notes" id="heroNotes"></div>
+    </div>
+    <p class="eyebrow reveal" style="--d:.1s">Voice AI · Browser automation · Verified results</p>
+    <h1 class="reveal" style="--d:.25s">Welcome to <span class="grad">Manoj's Voice Agents</span></h1>
+    <p class="lede reveal" style="--d:.45s">Talk to an agent that shows you around a CRM, then does real work in one: it fills
+      in EspoCRM through a real browser, lets you correct it mid-way, and only says “done” once it has
+      checked the record exists.</p>
+    <div class="cta reveal" style="--d:.65s">
+      <button class="btn primary lg" id="startGuide">Show me how it works</button>
+      <a class="btn lg" href="/app" id="skipTop">Skip to the demo →</a>
+    </div>
+    <p class="back muted reveal" id="welcomeBack" hidden style="--d:.8s">Welcome back. <a href="/app">Jump straight in</a>.</p>
+  </section>
+
+  <!-- Guide -->
+  <section class="guide" id="guide" hidden aria-live="polite">
+    <div class="guide-head">
+      <ol class="dots" id="dots"></ol>
+      <a class="skip" href="/app" id="skipGuide">Skip guide</a>
+    </div>
+
+    <div class="slides">
+      <article class="slide" data-step="0">
+        <span class="kicker">Step 1 · Meet the agent</span>
+        <h2>It listens, talks, and lets you interrupt.</h2>
+        <p>Speak naturally. It answers in a sentence or two, stops the moment you talk over it, and keeps track of
+          what you've asked so far. You can also type.</p>
+        <div class="viz talk">
+          <div class="bubble user">Create a contact for John Smith.</div>
+          <div class="bubble agent">Sure. What's John's email?</div>
+          <div class="bubble user">john@example.com. Actually, it's Smyth.</div>
+          <div class="bubble agent">Got it, John Smyth. Shall I create it?</div>
+        </div>
+      </article>
+
+      <article class="slide" data-step="1">
+        <span class="kicker">Step 2 · What's inside</span>
+        <h2>Two things you can try.</h2>
+        <div class="cards">
+          <div class="card">
+            <div class="icon">🗂️</div>
+            <h3>A guided CRM tour</h3>
+            <p>A sample CRM with <b>1,024 contacts</b>, deals, a forecast, an inbox and reports. The agent moves its cursor
+              around, opens records and answers from the real numbers on screen.</p>
+          </div>
+          <div class="card">
+            <div class="icon">🤖</div>
+            <h3>Real work in EspoCRM</h3>
+            <p>Ask it to create a contact. It drives a real browser in EspoCRM's public demo, and you can watch it live.
+              Then it reads the record back before it tells you it's done.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-step="2">
+        <span class="kicker">Step 3 · How to use it</span>
+        <h2>Press start, allow the mic, and talk.</h2>
+        <ul class="howto">
+          <li><span>1</span>Sign in with Google or an email code, so the demo can't be misused.</li>
+          <li><span>2</span>Press <b>Start talking</b> and allow microphone access.</li>
+          <li><span>3</span>Say what you want, or tap one of the suggestions it shows.</li>
+          <li><span>4</span>Change your mind at any time: “actually…”, “cancel that”.</li>
+          <li><span>5</span>Sessions last up to <b>6 minutes</b>. If you go quiet it checks in once, then ends after
+            20 seconds of silence.</li>
+        </ul>
+      </article>
+
+      <article class="slide" data-step="3">
+        <span class="kicker">Step 4 · The flow</span>
+        <h2>Language in, verified action out.</h2>
+        <div class="flowviz" id="flowviz">
+          <div class="node"><b>You speak</b><small>microphone</small></div>
+          <div class="node"><b>Speech → text</b><small>realtime STT</small></div>
+          <div class="node"><b>LLM decides what</b><small>picks a typed tool</small></div>
+          <div class="node"><b>Code decides how</b><small>Playwright in EspoCRM</small></div>
+          <div class="node ok"><b>Verified</b><small>record read back</small></div>
+          <div class="node"><b>It tells you</b><small>text → speech</small></div>
+        </div>
+        <p class="callout">The model never clicks anything itself and never gets to claim success. Plain code runs the browser,
+          and the sentence “Done, I verified…” is written by code, from the checked result.</p>
+      </article>
+
+      <article class="slide" data-step="4">
+        <span class="kicker">Step 5 · Try saying</span>
+        <h2>A few things to try.</h2>
+        <div class="tries">
+          <code>“Show me around.”</code>
+          <code>“How many contacts do we have?”</code>
+          <code>“Open the forecast.”</code>
+          <code>“Create a contact for John Smith.”</code>
+          <code>“Actually, change Smith to Smyth.”</code>
+          <code>“Cancel that.”</code>
+        </div>
+        <div class="cta">
+          <a class="btn primary lg" href="/app">Start the live demo</a>
+          <a class="btn lg" href="/build">How it's built</a>
+        </div>
+      </article>
+    </div>
+
+    <div class="guide-nav">
+      <button class="btn ghost" id="prev">← Back</button>
+      <button class="btn primary" id="next">Next →</button>
+    </div>
+  </section>
+</main>
+
+<script src="/static/js/orb.js"></script>
+<script src="/static/js/nav.js"></script>
+<script src="/static/js/welcome.js"></script>
+</body>
+</html>

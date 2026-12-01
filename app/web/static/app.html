@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live demo · Manoj's Voice Agents</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%238b7bff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/crm.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="app-page">
+<header class="topbar">
+  <a class="brand" href="/"><span class="mark"></span>Manoj's Voice Agents <small>live demo</small></a>
+  <button class="menu-toggle" aria-label="Menu">☰</button>
+  <nav class="nav">
+    <a href="/">Welcome</a>
+    <a href="/app">Live demo</a>
+    <a href="/build">How it's built</a>
+    <a href="/shortcut">Shortcut</a>
+    <a id="emailLink" href="#">Email me</a>
+    <span id="userSlot" class="user"></span>
+  </nav>
+</header>
+
+<main class="workspace">
+  <!-- left: what the agent is working on -->
+  <section class="stage">
+    <div class="stage-tabs" role="tablist">
+      <button role="tab" class="on" data-stage="crm">Sample CRM <small>1,024 contacts</small></button>
+      <button role="tab" data-stage="live">EspoCRM <small>live browser</small><span class="live-dot" id="liveDot" hidden></span></button>
+      <span class="mode" id="modeBadge" hidden></span>
+    </div>
+    <div class="frame" id="frame">
+      <div class="crm" id="crm"><div class="crm-loading">Loading the sample CRM…</div></div>
+      <div class="live-view" id="live" hidden>
+        <img id="liveImg" alt="Live view of the automated EspoCRM browser" hidden>
+        <div class="live-empty" id="liveEmpty">
+          <b>EspoCRM's live browser view</b>
+          <p>When you ask the agent to create a contact, this shows the real browser as it opens EspoCRM, fills in the form, saves and checks the record.</p>
+        </div>
+      </div>
+      <div class="agent-cursor" id="cursor" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 2l17 9-7.5 2L9 21z" fill="#f08a4b" stroke="#1b1b1b" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <span>Agent</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- right: the agent -->
+  <aside class="side">
+    <div class="agent-head">
+      <button class="orb-btn" id="orbBtn" title="Tap to interrupt">
+        <canvas id="orb"></canvas><span class="notes" id="notes"></span>
+      </button>
+      <div class="who">
+        <b>Manoj's agent</b>
+        <span id="agentState">Ready when you are</span>
+      </div>
+      <span class="timer" id="timer" title="Sessions last up to 6 minutes">6:00</span>
+    </div>
+    <button class="sound-btn" id="soundBtn" hidden>🔈 Your browser blocked the sound. Tap here to hear the agent.</button>
+
+    <div class="side-tabs" role="tablist">
+      <button role="tab" class="on" data-side="chat">Conversation</button>
+      <button role="tab" data-side="flow">Task flow <span class="pill-mini" id="flowBadge" hidden></span></button>
+      <button role="tab" data-side="history">History</button>
+    </div>
+
+    <div class="side-body">
+      <section class="chat-pane" data-pane="chat">
+        <div class="chat" id="chat" aria-live="polite">
+          <div class="msg agent intro">Hi, I'm Manoj's voice agent. Press <b>Start talking</b> and I'll show you around this
+            sample CRM, or create a real contact in EspoCRM for you.</div>
+        </div>
+        <div class="chips" id="chips"></div>
+      </section>
+
+      <section class="flow-pane" data-pane="flow" hidden>
+        <div class="flow-head"><b>EspoCRM contact</b><span class="pill" id="statusPill" data-status="idle">idle</span></div>
+        <div class="wf-id" id="wfId">No workflow yet</div>
+        <div class="card">
+          <h3>Draft <span class="muted">· held by the app, not the LLM</span></h3>
+          <dl class="draft" id="draft">
+            <div data-field="first_name"><dt>First name</dt><dd><span class="val">—</span></dd></div>
+            <div data-field="last_name"><dt>Last name</dt><dd><span class="val">—</span></dd></div>
+            <div data-field="email"><dt>Email</dt><dd><span class="val">—</span></dd></div>
+          </dl>
+        </div>
+        <ol class="steps" id="steps"></ol>
+        <section class="card result" id="resultCard" hidden></section>
+        <div class="card"><h3>Latency</h3><div class="chips-static" id="metrics"><span class="muted">appears once you talk</span></div></div>
+        <div class="log-wrap"><h3>Activity</h3><ul class="log" id="log"></ul></div>
+      </section>
+
+      <section class="history-pane" data-pane="history" hidden>
+        <div class="quota" id="quotaBox"></div>
+        <div class="hist-head"><h3>Your conversations</h3><button class="link-btn" id="histDelete">Delete my history</button></div>
+        <p class="hist-note">Saved to your account so the agent can pick up where you left off. Only you can see them.</p>
+        <ol class="hist" id="histList"><li class="muted">Loading…</li></ol>
+      </section>
+    </div>
+
+    <div class="controls">
+      <form class="type" id="chatForm">
+        <input id="chatInput" autocomplete="off" placeholder="Type a message, or press Start to talk" maxlength="500">
+      </form>
+      <button class="ctl" id="micBtn" title="Mute microphone" disabled>🎙</button>
+      <button class="btn primary start" id="startBtn">Start talking</button>
+    </div>
+    <p class="hint" id="hint"></p>
+  </aside>
+</main>
+
+<div class="overlay" id="upgrade" hidden>
+  <div class="overlay-card">
+    <h2>You've used your free minutes</h2>
+    <p id="upgradeText">Each account gets free minutes to try the agent. Want more? Email Manoj and he'll add time to your account.</p>
+    <div class="cta"><a class="btn primary" id="upgradeMail" href="#">Email Manoj to upgrade</a><button class="btn" id="upgradeClose">Close</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="overlay-card">
+    <h2 id="overlayTitle">Session ended</h2>
+    <p id="overlayText"></p>
+    <div class="cta"><button class="btn primary" id="againBtn">Start a new session</button><a class="btn" href="/build">How it's built</a></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.23.0/dist/livekit-client.umd.js"></script>
+<script src="/static/js/nav.js"></script>
+<script src="/static/js/orb.js"></script>
+<script src="/static/js/flow.js"></script>
+<script src="/static/js/crm.js"></script>
+<script src="/static/js/voice.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

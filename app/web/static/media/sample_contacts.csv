@@ -1,0 +1,16 @@
+Full Name,Work Email,Company,Phone,Job Title,City,Lead Status,Lead Source
+Hannah Becker,hannah.becker@northwind.example,Northwind Traders,+1 555 201 1001,Operations Manager,Chicago,Lead,Event
+Oliver Grant,oliver.grant@contoso.example,Contoso Ltd,+1 555 201 1002,CTO,Seattle,Customer,Referral
+Mia Fischer,mia.fischer@fabrikam.example,Fabrikam,+49 30 555 1003,Procurement Lead,Berlin,New,Website
+Lucas Martin,lucas.martin@adatum.example,Adatum,+33 1 555 1004,Finance Director,Paris,Lead,Outbound
+Emily Carter,emily.carter@tailspin.example,Tailspin Toys,+1 555 201 1005,Head of Data,Austin,New,Website
+Noah Brooks,noah.brooks@litware.example,Litware Inc,+1 555 201 1006,VP Sales,Boston,Lead,Event
+Sophie Laurent,sophie.laurent@woodgrove.example,Woodgrove Bank,+33 1 555 1007,COO,Lyon,Customer,Referral
+Oliver Grant,OLIVER.GRANT@contoso.example,"Contoso, Ltd",,CTO,Seattle,Customer,Referral
+Jack Turner,,Proseware,+1 555 201 1009,IT Manager,Denver,Lead,Website
+Chloe Evans,chloe.evans@proseware.example,Proseware,+1 555 201 1010,Marketing Director,Denver,New,Website
+Ethan Price,ethan.price@relecloud.example,Relecloud,+1 555 201 1011,Founder,San Diego,Lead,Outbound
+Ava Morgan,ava.morgan@wingtip.example,Wingtip Toys,+44 20 555 1012,Product Manager,London,Customer,Referral
+Liam O'Connor,liam.oconnor@fourthcoffee.example,Fourth Coffee,+353 1 555 1013,Head of Operations,Dublin,New,Event
+Priya Sharma,priya.sharma@alpineski.example,Alpine Ski House,+91 80 555 1014,Analytics Manager,Bengaluru,Lead,Website
+Daniel Kim,daniel.kim@margie.example,Margie's Travel,+1 555 201 1015,Data Lead,Toronto,Lead,Referral

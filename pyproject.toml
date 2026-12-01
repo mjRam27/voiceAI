@@ -1,0 +1,16 @@
+[project]
+name = "supercedric-demo"
+version = "0.1.0"
+description = "Voice-driven agent that creates verified contacts in EspoCRM through a real browser."
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+addopts = "--basetemp=.pytest-tmp"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+markers = ["integration: drives the live EspoCRM demo in a real browser (needs network)"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 120

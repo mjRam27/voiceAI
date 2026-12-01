@@ -22,14 +22,25 @@ BUCKET="${BUCKET:-${PROJECT}-${SERVICE}-data}"
 SA_NAME="${SERVICE}-run"
 SA="${SA_NAME}@${PROJECT}.iam.gserviceaccount.com"
 ENV_YAML="deploy/.cloudrun.env.yaml"
-PY="$(command -v python3 || command -v python)"
+PY="${PY:-$(command -v python3 || command -v python)}"
 
 [ -f "$ENV_FILE" ] || { echo "No $ENV_FILE found. Run this from the project folder."; exit 1; }
+# The generated env file holds secrets: always delete it, even if a step fails.
+trap 'rm -f "$ENV_YAML"' EXIT
 
 echo "==> Project $PROJECT, region $REGION, service $SERVICE"
 gcloud config set project "$PROJECT" >/dev/null
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
   storage.googleapis.com iam.googleapis.com --quiet
+
+echo "==> Letting Cloud Build build from source"
+# Newer projects don't give the default build account access to uploaded sources
+# ("compute@developer... does not have storage.objects.get"). This role covers source,
+# image registry and build logs.
+PROJECT_NUMBER="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')"
+BUILD_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
+gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$BUILD_SA" \
+  --role="roles/cloudbuild.builds.builder" --condition=None --quiet >/dev/null
 
 echo "==> Bucket for database backups: gs://$BUCKET"
 gcloud storage buckets describe "gs://$BUCKET" >/dev/null 2>&1 || \
@@ -56,7 +67,6 @@ gcloud run deploy "$SERVICE" --source . --region "$REGION" --quiet \
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
 echo "==> Setting PUBLIC_BASE_URL=$URL"
 gcloud run services update "$SERVICE" --region "$REGION" --update-env-vars "PUBLIC_BASE_URL=$URL" --quiet >/dev/null
-rm -f "$ENV_YAML"
 
 cat <<EOF
 

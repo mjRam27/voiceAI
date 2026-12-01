@@ -4,15 +4,16 @@ FROM mcr.microsoft.com/playwright/python:v1.65.2-noble
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PATH=/venv/bin:$PATH \
     HEADLESS=true \
     WEB_HOST=0.0.0.0 \
     WEB_PORT=8080
 
 WORKDIR /srv
-RUN python -m venv /venv
+# Installed straight into the image's Python: the base image has no `venv` module, and a
+# single-purpose container doesn't need one. (Ubuntu marks system Python as "externally
+# managed", hence --break-system-packages.)
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+RUN python -m pip install --break-system-packages -r requirements.txt
 
 COPY run.py pyproject.toml ./
 COPY app ./app

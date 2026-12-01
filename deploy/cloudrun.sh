@@ -71,7 +71,7 @@ gcloud run services update "$SERVICE" --region "$REGION" --update-env-vars "PUBL
 cat <<EOF
 
 Deployed: $URL
-Health:   $URL/healthz
+Health:   $URL/health
 
 Next, in Google Cloud Console -> APIs & Services -> Credentials -> your OAuth client,
 add these Authorized redirect URIs:

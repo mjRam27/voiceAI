@@ -6,6 +6,10 @@ Chromium browser through EspoCRM's public demo. It says the contact was created 
 the record has been read back from EspoCRM and matched field by field. One workflow,
 **Create Contact**, built to be reliable rather than broad.
 
+**Live demo:** https://voiceai-495529535038.europe-west3.run.app ·
+**Technical notes (PDF):** [docs/TECHNICAL_NOTES.pdf](docs/TECHNICAL_NOTES.pdf), covering the stack,
+the architecture, and how the agent reads and interacts with the interface.
+
 Around that core is a deployable web app:
 
 - **Welcome page** (`/`): animated intro, a five-step guide, and a Skip button.

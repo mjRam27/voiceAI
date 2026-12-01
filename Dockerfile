@@ -26,7 +26,7 @@ RUN mkdir -p /srv/data
 # Runs as root: Railway/Render mount persistent disks owned by root, so a non-root user
 # couldn't write the database. Chromium runs without its sandbox either way (Playwright default).
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request,os; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", os.environ.get(\"WEB_PORT\", \"8080\"))}/healthz')"
+HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request,os; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", os.environ.get(\"WEB_PORT\", \"8080\"))}/health')"
 
 # --voice: web server + agent worker. Without LiveKit keys it serves the
 # browser-voice fallback only.

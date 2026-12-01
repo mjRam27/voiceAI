@@ -281,7 +281,10 @@ def create_app(settings: Settings, *, llm_factory=None, warm_browser: bool = Tru
     app.router.add_get("/app", page("app.html", requires_login=True))
     app.router.add_get("/build", page("build.html"))
     app.router.add_get("/shortcut", page("shortcut.html", requires_login=True))
-    app.router.add_get("/healthz", lambda _: web.json_response({"ok": True}))
+    # /health works on every host. Cloud Run answers /healthz itself (a reserved path),
+    # so requests there never reach the app.
+    for path in ("/health", "/healthz"):
+        app.router.add_get(path, lambda _: web.json_response({"ok": True}))
     app.router.add_get("/api/config", config)
     app.router.add_get("/api/me", auth.me)
     app.router.add_get("/api/account", account)

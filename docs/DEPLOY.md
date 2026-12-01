@@ -19,6 +19,9 @@ The script (run it from the project folder, in Cloud Shell or Git Bash):
   sleep, and limits live in one process;
 - sets `PUBLIC_BASE_URL` to the service URL and prints the two OAuth redirect URIs to add in Google Cloud.
 
+**Health check on Cloud Run:** use `/health`. Cloud Run reserves `/healthz` and answers it with
+its own 404 page.
+
 **Data on Cloud Run:** the container disk is temporary. With `DATA_BACKUP_BUCKET` set (the script
 does it), the SQLite database is restored from the bucket at start-up and backed up every 60 s and
 on shutdown. **Granting minutes:** Cloud Run has no shell, so admins (`ADMIN_EMAILS`) use
@@ -47,11 +50,11 @@ month at demo traffic).
    Don't set `WEB_HOST`, `WEB_PORT` or `PORT`; Railway and the Dockerfile handle them.
 4. **Right-click the service → Attach volume** → mount path **`/srv/data`** (accounts, history,
    imports and Gmail connections live there).
-5. **Settings → Deploy → Healthcheck path** `/healthz`. Under **Resources**, allow at least
+5. **Settings → Deploy → Healthcheck path** `/health`. Under **Resources**, allow at least
    **2 GB memory** (each live conversation runs its own Chromium).
 6. **Google Cloud → your OAuth client → Authorized redirect URIs**: add
    `https://<your-domain>/auth/google/callback` and `https://<your-domain>/auth/gmail/callback`.
-7. **Redeploy** (Deployments → ⋮ → Redeploy). Open `https://<your-domain>/healthz`: `{"ok": true}`.
+7. **Redeploy** (Deployments → ⋮ → Redeploy). Open `https://<your-domain>/health`: `{"ok": true}`.
 8. **Deploy logs** should show `registered worker` (the voice agent connected to LiveKit) and
    `action=web_ui ... auth=required`.
 
@@ -104,7 +107,7 @@ set `MAX_CONCURRENT_SESSIONS=1`.
 ### Render
 1. Push this repo to GitHub (`.env` is git-ignored, so keep it that way).
 2. Render → *New* → *Web Service* → connect the repo → **Runtime: Docker**.
-3. Instance type with ≥ 2 GB RAM. Health check path: `/healthz`.
+3. Instance type with ≥ 2 GB RAM. Health check path: `/health`.
 4. Add the environment variables above, plus `HEADLESS=true`.
 5. Deploy, then set `PUBLIC_BASE_URL` to the `https://…onrender.com` URL and redeploy.
 6. Add `<PUBLIC_BASE_URL>/auth/google/callback` to the Google OAuth client's redirect URIs.
@@ -123,7 +126,7 @@ cookies get the `Secure` flag).
 
 ## 4. Check it
 
-1. `https://your-url/healthz` returns `{"ok": true}`.
+1. `https://your-url/health` returns `{"ok": true}`.
 2. Open `/`, then *Skip to the demo*. You should be sent to `/login`.
 3. Sign in with Google or an email code, press **Start talking**, and say "Show me around".
 4. Ask it to create a contact, then open the **EspoCRM · live browser** tab to watch it work.

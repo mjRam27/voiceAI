@@ -70,6 +70,21 @@ def test_search_and_open_record():
     assert t.open_record("contact", "Nobody Atall")["ok"] is False
 
 
+def test_open_message_and_draft_reply_stay_in_the_inbox():
+    t, events = _toolkit()
+    assert t.draft_reply("Thursday 10:00 works")["ok"] is False  # nothing open yet
+    first = data.dataset()["inbox"][0]
+    opened = t.open_message(first["from"].split()[-1])  # by sender's last name
+    assert opened["ok"] and opened["number"] == 1 and "twelve seats" in opened["body"]
+    assert opened["suggested_replies"]
+    assert {"action": "open_message", "index": 0} in events
+    assert not any(e.get("action") == "open" for e in events)  # never jumps to the contact
+    assert t.open_message("2")["from"] == data.dataset()["inbox"][1]["from"]
+    drafted = t.draft_reply("Hi, Thursday at 10:00 works for us.")
+    assert drafted["ok"] and events[-1]["action"] == "draft_reply" and events[-1]["index"] == 1
+    assert t.open_message("nobody-here")["ok"] is False
+
+
 def test_chips_are_capped():
     t, events = _toolkit()
     shown = t.suggest_next(["Deals", "Forecast", "Inbox", "Reports", "x" * 80])["shown"]

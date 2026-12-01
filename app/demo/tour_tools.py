@@ -81,6 +81,42 @@ class TourToolkit:
         self._ui("open", kind=kind, id=record["id"])
         return {"ok": True, "kind": kind, "record": record}
 
+    def open_message(self, which: str) -> dict[str, Any]:
+        """Open a sample-inbox message by number ("1") or sender/subject text, staying on the Inbox."""
+        inbox = data.dataset()["inbox"]
+        q = which.strip().lower()
+        index = None
+        if q.isdigit() and 1 <= int(q) <= len(inbox):
+            index = int(q) - 1
+        else:
+            for i, m in enumerate(inbox):
+                if q and (q in m["from"].lower() or q in m["subject"].lower() or q in m["company"].lower()):
+                    index = i
+                    break
+        if index is None:
+            return {"ok": False, "error": f"No inbox message matching '{which}'.",
+                    "messages": [f"{i + 1}. {m['from']}: {m['subject']}" for i, m in enumerate(inbox)]}
+        if self.screen != "inbox":
+            self.screen = "inbox"
+            self._ui("navigate", screen="inbox")
+        self.open_message_index = index
+        self._ui("open_message", index=index)
+        m = inbox[index]
+        return {"ok": True, "number": index + 1, "from": m["from"], "company": m["company"], "subject": m["subject"],
+                "body": m.get("body") or m["preview"], "suggested_replies": m.get("suggested", [])}
+
+    def draft_reply(self, text: str) -> dict[str, Any]:
+        """Put a reply into the open sample message's reply box. The user reviews it and presses Send."""
+        text = " ".join(text.split())[:600]
+        if not text:
+            return {"ok": False, "error": "Empty reply."}
+        index = getattr(self, "open_message_index", None)
+        if index is None:
+            return {"ok": False, "error": "Open a message first with open_message."}
+        self._ui("draft_reply", index=index, text=text)
+        return {"ok": True, "note": "The reply is in the reply box of the sample inbox. The user presses Send "
+                                    "(it's demo data, nothing is emailed)."}
+
     def suggest_next(self, options: list[str]) -> dict[str, Any]:
         clean = [o.strip()[:MAX_CHIP_LEN] for o in options if o and o.strip()][:MAX_CHIPS]
         self._ui("chips", options=clean)

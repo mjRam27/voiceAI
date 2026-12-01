@@ -20,11 +20,10 @@ COPY app ./app
 # Accounts, history and imports live in SQLite here. Mount a persistent disk at
 # /srv/data, or they reset on every redeploy.
 ENV DATA_DIR=/srv/data
-RUN mkdir -p /srv/data && chown pwuser /srv/data
-VOLUME /srv/data
+RUN mkdir -p /srv/data
 
-# Run as the image's unprivileged user.
-USER pwuser
+# Runs as root: Railway/Render mount persistent disks owned by root, so a non-root user
+# couldn't write the database. Chromium runs without its sandbox either way (Playwright default).
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request,os; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", os.environ.get(\"WEB_PORT\", \"8080\"))}/healthz')"
 

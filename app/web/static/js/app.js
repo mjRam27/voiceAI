@@ -185,6 +185,8 @@
         else if (ev.action === "point") pointAt(ev.target);
         else if (ev.action === "search") { stageTab("crm"); crm.search(ev.query); pointAt("contacts-count"); }
         else if (ev.action === "open") { stageTab("crm"); crm.open(ev.kind, ev.id); }
+        else if (ev.action === "open_message") { stageTab("crm"); crm.openMessage(ev.index); pointAt("inbox-message"); }
+        else if (ev.action === "draft_reply") { stageTab("crm"); crm.draftReply(ev.index, ev.text); }
         else if (ev.action === "chips") chips(ev.options);
         break;
       case "state": case "step": case "result": {

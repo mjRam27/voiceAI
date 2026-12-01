@@ -137,6 +137,26 @@ class CRMAgent(Agent):
         """
         return _as_json(self.tour.open_record(kind, name))
 
+    @function_tool
+    async def open_message(self, which: str) -> str:
+        """Open a message in the sample CRM's Inbox and read it (stays on the Inbox screen).
+        Returns the full text and suggested replies. Use this, not open_record, for emails.
+
+        Args:
+            which: The message number ("1") or the sender's name, company or subject.
+        """
+        return _as_json(self.tour.open_message(which))
+
+    @function_tool
+    async def draft_reply(self, text: str) -> str:
+        """Write a reply into the reply box of the message opened with open_message (sample inbox only).
+        The user reviews it and presses Send themselves.
+
+        Args:
+            text: The reply, as the user asked for it (short, polite, in their words).
+        """
+        return _as_json(self.tour.draft_reply(text))
+
     # There's deliberately no "show buttons" tool: suggestion buttons are added by code
     # (TourToolkit.show_screen). As a model tool it made the agent either repeat its question
     # (when the tool returned a result) or go silent (when it didn't).

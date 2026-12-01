@@ -155,7 +155,8 @@ def get_settings() -> Settings:
         action_timeout_ms=int(_str("BROWSER_TIMEOUT_MS", "15000")),
         save_review_seconds=float(_str("SAVE_REVIEW_SECONDS", "1.5")),
         web_host=_str("WEB_HOST", "127.0.0.1"),
-        web_port=int(_str("WEB_PORT", _str("PORT", "8080"))),
+        # Hosting platforms (Railway, Render, Fly) assign the port via PORT; it wins over WEB_PORT.
+        web_port=int(_str("PORT", _str("WEB_PORT", "8080"))),
         public_base_url=_str("PUBLIC_BASE_URL").rstrip("/"),
         contact_email=_str("CONTACT_EMAIL"),
         build_video_url=_str("BUILD_VIDEO_URL"),

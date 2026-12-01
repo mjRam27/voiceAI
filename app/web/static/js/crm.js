@@ -194,6 +194,25 @@ class SampleCRM {
 
   closeDrawer() { const d = this.root.querySelector(".crm-drawer"); if (d) d.hidden = true; }
 
+  /** Agent: open a sample-inbox message (stays on the Inbox). */
+  openMessage(index) {
+    if (this.screen !== "inbox" || (this.inboxTab || "sample") !== "sample") { this.inboxTab = "sample"; this.navigate("inbox"); }
+    this.main.querySelector(`.inbox-item[data-i="${Number(index)}"]`)?.click();
+  }
+
+  /** Agent: put a drafted reply in the reply box. The user presses Send. */
+  draftReply(index, text) {
+    this.openMessage(index);
+    const form = this.main.querySelector(".inbox-read .reply");
+    const input = form?.querySelector("input");
+    if (!input) return;
+    input.value = text;
+    input.focus();
+    form.classList.add("tour-hl");
+    setTimeout(() => form.classList.remove("tour-hl"), 3500);
+    this.toast("Draft ready. Check it and press Send.");
+  }
+
   // ------------------------------------------------------------- interactions
   bind() {
     const M = this.main;

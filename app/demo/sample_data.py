@@ -324,10 +324,10 @@ def screen_summary(screen: str, extra: list[dict[str, Any]] | None = None) -> di
                 "this_week": sum(1 for t in d["tasks"] if t["due"] in ("Thu", "Fri")),
                 "done": sum(1 for t in d["tasks"] if t["done"])}
     if screen == "inbox":
-        first = d["inbox"][0]
         return {"unread": sum(1 for m in d["inbox"] if m["unread"]),
-                "top_message": {"from": first["from"], "company": first["company"], "subject": first["subject"]},
-                "suggested_replies": first["suggested"]}
+                "messages": [{"number": i + 1, "from": m["from"], "company": m["company"], "subject": m["subject"],
+                              "preview": m["preview"], "unread": m["unread"]} for i, m in enumerate(d["inbox"])],
+                "how_to": "Use open_message to read one, and draft_reply to write a reply for the user to send."}
     if screen == "reports":
         return {"pipeline_by_stage": pipeline_by_stage(), "lead_sources": lead_sources(),
                 "revenue_by_month": d["revenue_months"], "activity": d["activity"]}

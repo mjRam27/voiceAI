@@ -12,7 +12,7 @@ import certifi
 import httpx2 as httpx  # the HTTP client the OpenAI SDK and plugin use
 import openai as openai_sdk
 from livekit import rtc
-from livekit.agents import AgentServer, AgentSession, JobContext, JobExecutorType, JobProcess
+from livekit.agents import AgentServer, AgentSession, JobContext, JobExecutorType, JobProcess, JobRequest
 from livekit.agents.metrics import EOUMetrics, LLMMetrics, TTSMetrics
 # LiveKit plugins must be registered on the main thread, so they're imported here
 # at module load (main.py imports this module before starting the web thread).
@@ -155,7 +155,18 @@ def _prewarm(proc: JobProcess) -> None:
 server.setup_fnc = _prewarm
 
 
-@server.rtc_session()
+async def _on_request(req: JobRequest) -> None:
+    """Accept only rooms this server created. Declining with terminate=False tells LiveKit
+    "not available here", so it offers the job to the next agent. That lets the local laptop
+    and the deployed server share one LiveKit project without stealing each other's calls."""
+    if registry().is_active(req.room.name):
+        await req.accept()
+    else:
+        log_event(log, action="decline_room", room=req.room.name, reason="not created by this server")
+        await req.reject(terminate=False)
+
+
+@server.rtc_session(on_request=_on_request)
 async def entrypoint(ctx: JobContext) -> None:
     settings = get_settings()
     configure_logging(settings.log_level)

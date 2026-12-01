@@ -4,6 +4,39 @@ The app is one Docker container: the web server (pages, sign-in, LiveKit tokens,
 fallback), the LiveKit agent worker, and headless Chromium for EspoCRM. Any host that runs a
 Docker image with a public HTTPS URL works: Render, Railway, Fly.io, or a small VPS.
 
+## Quick path: Railway (recommended)
+
+Railway builds the repo's Dockerfile, gives you an https URL, has persistent volumes, and bills by
+usage (the Hobby plan is $5/month and includes $5 of usage; this app typically uses a few dollars a
+month at demo traffic).
+
+1. **railway.com** → sign in with GitHub → **New Project** → **Deploy from GitHub repo** → pick
+   `voiceAI` (allow Railway to access the repo). It starts building from the Dockerfile.
+2. Open the service → **Settings → Networking → Generate Domain**. Note the URL, e.g.
+   `https://voiceai-production.up.railway.app`.
+3. **Variables → Raw Editor**: paste your `.env` (all keys), then change or add:
+   ```
+   PUBLIC_BASE_URL=https://voiceai-production.up.railway.app
+   HEADLESS=true
+   AUTH_DEV_BYPASS=false
+   ```
+   Don't set `WEB_HOST`, `WEB_PORT` or `PORT`; Railway and the Dockerfile handle them.
+4. **Right-click the service → Attach volume** → mount path **`/srv/data`** (accounts, history,
+   imports and Gmail connections live there).
+5. **Settings → Deploy → Healthcheck path** `/healthz`. Under **Resources**, allow at least
+   **2 GB memory** (each live conversation runs its own Chromium).
+6. **Google Cloud → your OAuth client → Authorized redirect URIs**: add
+   `https://<your-domain>/auth/google/callback` and `https://<your-domain>/auth/gmail/callback`.
+7. **Redeploy** (Deployments → ⋮ → Redeploy). Open `https://<your-domain>/healthz`: `{"ok": true}`.
+8. **Deploy logs** should show `registered worker` (the voice agent connected to LiveKit) and
+   `action=web_ui ... auth=required`.
+
+Your laptop can keep running `python run.py` against the same LiveKit project: each server only
+accepts calls from rooms it created, and declines the others so LiveKit passes them on.
+
+Grant minutes on Railway: service → **⋮ → Shell** (or `railway ssh`), then
+`python run.py --grant their@email.com 30`.
+
 ## 1. Before you deploy
 
 | You need | Where | Env vars |

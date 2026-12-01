@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+deploy/.cloudrun.env.yaml
 .git
 .pytest_cache
 **/__pycache__

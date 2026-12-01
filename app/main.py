@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
+import signal
 import sys
 import threading
 import webbrowser
@@ -54,6 +55,13 @@ def main(argv: list[str] | None = None) -> int:
         os.environ["HEADLESS"] = "false"
     settings = get_settings()
     configure_logging(settings.log_level)
+    # Cloud Run: restore the database from Cloud Storage before anything opens it, and keep
+    # backing it up (no-op unless DATA_BACKUP_BUCKET is set). SIGTERM -> normal exit, so the
+    # final backup in atexit runs when the platform stops the container.
+    from app.backup import setup_from_env
+
+    setup_from_env(settings.data_dir)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     # Registers the LiveKit plugins on the main thread (required by LiveKit); the web
     # server thread and agent jobs then reuse the already-imported modules.
     import app.agent.voice_agent  # noqa: F401

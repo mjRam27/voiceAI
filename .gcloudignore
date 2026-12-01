@@ -1,0 +1,17 @@
+# What `gcloud run deploy --source .` must NOT upload. Secrets first.
+.env
+.env.*
+deploy/.cloudrun.env.yaml
+data/
+
+# Not needed to build the image
+.git
+.gitignore
+.venv/
+**/__pycache__/
+.pytest_cache/
+.pytest-tmp/
+.playwright-mcp/
+tests/
+docs/
+*.log

@@ -221,12 +221,44 @@ def create_app(settings: Settings, *, llm_factory=None, warm_browser: bool = Tru
         return web.json_response({"ok": True})
 
     # ------------------------------------------------------ account / history
+    def is_admin(user) -> bool:
+        return user.key in settings.admin_emails
+
     async def account(request: web.Request) -> web.Response:
         user = require_user(request)
         return web.json_response({"email": user.email, "name": user.name, "provider": user.provider,
                                   "quota": store().quota(user.key), "free_minutes": settings.free_minutes,
-                                  "contact_email": settings.contact_email,
+                                  "contact_email": settings.contact_email, "is_admin": is_admin(user),
                                   "imported_contacts": len(store().list_contacts(user.key))})
+
+    # Admin (ADMIN_EMAILS only): usage and granting minutes from the web UI, because a
+    # Cloud Run container has no shell to run `run.py --grant` in.
+    async def admin_usage(request: web.Request) -> web.Response:
+        user = require_user(request)
+        if not is_admin(user):
+            raise web.HTTPForbidden()
+        rows = []
+        for r in store().usage_report():
+            q = store().quota(r["email"])
+            rows.append({"email": r["email"], "used_min": round(r["used"] / 60, 1), "conversations": r["convs"],
+                         "limit_min": None if q["unlimited"] else round(q["limit_s"] / 60, 1)})
+        return web.json_response({"users": rows})
+
+    async def admin_grant(request: web.Request) -> web.Response:
+        user = require_user(request)
+        if not is_admin(user):
+            raise web.HTTPForbidden()
+        body = await _json(request)
+        email = str(body.get("email", "")).strip().lower()
+        try:
+            minutes = float(body.get("minutes", 0))
+        except (TypeError, ValueError):
+            minutes = 0
+        if "@" not in email or not 0 < minutes <= 600:
+            return web.json_response({"error": "Enter an email and 1–600 minutes."}, status=400)
+        store().grant_minutes(email, minutes)
+        log_event(log, action="admin_grant", by=mask_email(user.email), to=mask_email(email), minutes=minutes)
+        return web.json_response({"ok": True, "quota": store().quota(email)})
 
     async def history(request: web.Request) -> web.Response:
         user = require_user(request)
@@ -253,6 +285,8 @@ def create_app(settings: Settings, *, llm_factory=None, warm_browser: bool = Tru
     app.router.add_get("/api/config", config)
     app.router.add_get("/api/me", auth.me)
     app.router.add_get("/api/account", account)
+    app.router.add_get("/api/admin/usage", admin_usage)
+    app.router.add_post("/api/admin/grant", admin_grant)
     app.router.add_get("/api/history", history)
     app.router.add_post("/api/history/delete", delete_history)
     app.router.add_post("/api/token", token)

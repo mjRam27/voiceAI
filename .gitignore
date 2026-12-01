@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+deploy/.cloudrun.env.yaml
 
 # python
 .venv/

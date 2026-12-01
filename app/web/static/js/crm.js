@@ -558,7 +558,35 @@ class SampleCRM {
         <div class="progress"><span style="--w:${pct}%"></span></div>`}
         <p class="qa-note">Voice, browser-voice and shortcut conversations all count. Typing counts while a session is open.</p>
         ${mailto ? `<div class="dr-actions"><a class="primary" href="${mailto}">Upgrade: email Manoj</a></div>` : ""}</div>`;
+      if (a.is_admin) this.fillAdmin(slot);
     }
+  }
+
+  /** Admins only: everyone's usage and a form to grant minutes (Cloud Run has no shell for --grant). */
+  async fillAdmin(slot) {
+    const box = document.createElement("div");
+    box.className = "box";
+    slot.appendChild(box);
+    const render = async (msg = "") => {
+      const r = await fetch("/api/admin/usage");
+      if (!r.ok) { box.remove(); return; }
+      const { users } = await r.json();
+      box.innerHTML = `<h4>Admin · users and minutes</h4>
+        <form class="grant row2"><label>Email<input name="email" type="email" required></label>
+          <label>Extra minutes<input name="minutes" type="number" min="1" max="600" value="30" required></label></form>
+        <div class="qa-f" style="margin:-4px 0 10px"><span class="qa-note" style="margin:0 auto 0 0">${esc(msg)}</span><button class="primary" data-grant>Grant minutes</button></div>
+        <table class="mini"><thead><tr><th>User</th><th>Used</th><th>Limit</th><th>Conversations</th></tr></thead><tbody>
+        ${users.map((u) => `<tr><td>${esc(u.email)}</td><td>${u.used_min} min</td><td>${u.limit_min == null ? "Unlimited" : u.limit_min + " min"}</td><td>${u.conversations}</td></tr>`).join("")
+          || `<tr><td colspan="4" class="empty">No users yet.</td></tr>`}</tbody></table>`;
+      box.querySelector("[data-grant]").onclick = async () => {
+        const f = Object.fromEntries(new FormData(box.querySelector("form")).entries());
+        const g = await fetch("/api/admin/grant", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: f.email, minutes: Number(f.minutes) }) });
+        const d = await g.json().catch(() => ({}));
+        render(g.ok ? `Granted ${f.minutes} min to ${f.email}.` : (d.error || "Couldn't grant."));
+      };
+    };
+    render();
   }
 
   // --------------------------------------------------------------- Gmail

@@ -4,7 +4,31 @@ The app is one Docker container: the web server (pages, sign-in, LiveKit tokens,
 fallback), the LiveKit agent worker, and headless Chromium for EspoCRM. Any host that runs a
 Docker image with a public HTTPS URL works: Render, Railway, Fly.io, or a small VPS.
 
-## Quick path: Railway (recommended)
+## Google Cloud Run (one command)
+
+```bash
+gcloud auth login                       # the Google account that owns the project
+PROJECT=your-project-id bash deploy/cloudrun.sh
+```
+The script (run it from the project folder, in Cloud Shell or Git Bash):
+- enables the needed APIs, and creates a Cloud Storage bucket plus a service account;
+- converts your `.env` into Cloud Run environment variables (the temporary file is never committed
+  or uploaded; `.gcloudignore` keeps `.env` and `data/` out of the build upload);
+- builds the Dockerfile with Cloud Build and deploys **one always-on instance**: min = max = 1,
+  CPU not throttled, 2 vCPU / 2 GiB, gen2, 60-minute request timeout. The voice agent must never
+  sleep, and limits live in one process;
+- sets `PUBLIC_BASE_URL` to the service URL and prints the two OAuth redirect URIs to add in Google Cloud.
+
+**Data on Cloud Run:** the container disk is temporary. With `DATA_BACKUP_BUCKET` set (the script
+does it), the SQLite database is restored from the bucket at start-up and backed up every 60 s and
+on shutdown. **Granting minutes:** Cloud Run has no shell, so admins (`ADMIN_EMAILS`) use
+**Settings → Billing → Admin** in the app.
+
+**Cost:** always-on 2 vCPU / 2 GiB is roughly $60–100 a month (new accounts get $300 credit). Add
+a budget alert. **Moving to Compute Engine later:** the same image works on a VM with a real
+disk. Keep `DATA_BACKUP_BUCKET` to bring the data along: the VM restores it on first start.
+
+## Quick path: Railway
 
 Railway builds the repo's Dockerfile, gives you an https URL, has persistent volumes, and bills by
 usage (the Hobby plan is $5/month and includes $5 of usage; this app typically uses a few dollars a
